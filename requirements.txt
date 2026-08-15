@@ -1,0 +1,9 @@
+# Install torch first, from the CUDA 12.1 index (matches the A40 nodes' driver):
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+torch==2.5.1
+transformers==4.57.3
+datasets==3.6.0
+accelerate==1.14.0
+numpy<2
+matplotlib
+pytest

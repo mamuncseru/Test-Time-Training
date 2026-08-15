@@ -1,0 +1,53 @@
+# test_time_training
+
+**Adapt to the test instance, answer, revert.**
+
+For every test instance this system builds a self-supervised objective out of
+the context the model was already given, takes a few gradient steps on it,
+produces an answer, and then restores the frozen weights exactly. It is
+benchmarked against the same model held frozen, on a distribution-shift suite,
+and reported as **accuracy gain against compute cost**.
+
+The query's gold label is never used by the inner loop.
+
+```
+        ┌──────────────── one test instance ────────────────┐
+        │  k demonstrations (shifted)   +   query           │
+        └───────────────────────────────────────────────────┘
+                   │                              │
+     ┌─────────────┴───────────┐                  │
+     │  build objective        │                  │
+     │  (ctx-lm / loo / …)     │                  │
+     └─────────────┬───────────┘                  │
+                   ▼                              ▼
+          N gradient steps  ──────────▶  answer  ──────▶  revert
+          (LoRA, fresh per instance)                     (exact)
+```
+
+Project #10 in the **my_ten_agentic_ai** series. See [ROADMAP.md](ROADMAP.md)
+for the design, the phase plan, and the stability failures being tracked.
+
+## Status
+
+Phase 0 complete — scaffold, config layer, environment smoke tests.
+
+## Setup
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest
+```
+
+The test suite is CPU-only and needs no network — it uses tiny random-init
+models and synthetic tasks. Real runs go to the SLURM `gpu` partition.
+
+## Cluster notes
+
+Compute nodes have **no outbound network**, so models and datasets must be
+fetched from the login node first (`scripts/prefetch.py`, Phase 7) and jobs run
+with `HF_HUB_OFFLINE=1`. `/tmp` is node-local; everything lives under `/home`.
+Only `nedc_012` (4× A40) has native bfloat16 — `ttt/env.py` refuses to
+silently downgrade precision anywhere else, because that difference has real
+consequences for adapter stability.
