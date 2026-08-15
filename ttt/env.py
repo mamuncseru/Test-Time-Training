@@ -38,20 +38,32 @@ def supports_bfloat16(device: torch.device) -> bool:
         return major >= 8
 
 
+_NAMED_DTYPES = {
+    "float32": torch.float32,
+    "fp32": torch.float32,
+    "float16": torch.float16,
+    "fp16": torch.float16,
+    "bfloat16": torch.bfloat16,
+    "bf16": torch.bfloat16,
+}
+
+
+def dtype_from_name(name: str) -> torch.dtype:
+    """Name -> dtype, with no hardware opinion.
+
+    Adapter parameters are chosen independently of the base model's dtype (fp32
+    adapters over a bf16 base is the stable combination), so this deliberately
+    skips the capability check that `resolve_dtype` applies.
+    """
+    if name not in _NAMED_DTYPES:
+        raise ValueError(f"unknown dtype {name!r}; expected one of {sorted(_NAMED_DTYPES)}")
+    return _NAMED_DTYPES[name]
+
+
 def resolve_dtype(requested: str, device: torch.device) -> torch.dtype:
     if requested == "auto":
         return torch.bfloat16 if supports_bfloat16(device) else torch.float32
-    named = {
-        "float32": torch.float32,
-        "fp32": torch.float32,
-        "float16": torch.float16,
-        "fp16": torch.float16,
-        "bfloat16": torch.bfloat16,
-        "bf16": torch.bfloat16,
-    }
-    if requested not in named:
-        raise ValueError(f"unknown dtype {requested!r}; expected one of {sorted(named)}")
-    dtype = named[requested]
+    dtype = dtype_from_name(requested)
     if dtype is torch.bfloat16 and not supports_bfloat16(device):
         raise ValueError(
             f"bfloat16 requested but {device} has no native bf16; "

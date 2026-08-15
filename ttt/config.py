@@ -85,6 +85,10 @@ class AdaptConfig:
     lora_rank: int = 8
     lora_alpha: int = 16
     lora_targets: tuple[str, ...] = ("q_proj", "k_proj", "v_proj", "o_proj")
+    # 0 adapts every layer; a positive value confines LoRA to the top of the
+    # stack, which is a cheaper adapter and a separate ablation axis from the
+    # `last-k` full-finetune scope below.
+    lora_last_k: int = 0
     last_k_layers: int = 2
 
     batch_size: int = 4
@@ -261,6 +265,7 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
     g.add_argument("--lora-rank", type=int, default=AdaptConfig.lora_rank)
     g.add_argument("--lora-alpha", type=int, default=AdaptConfig.lora_alpha)
     g.add_argument("--lora-targets", nargs="+", default=list(AdaptConfig.lora_targets))
+    g.add_argument("--lora-last-k", type=int, default=AdaptConfig.lora_last_k)
     g.add_argument("--last-k-layers", type=int, default=AdaptConfig.last_k_layers)
     g.add_argument("--batch-size", type=int, default=AdaptConfig.batch_size)
     g.add_argument("--grad-clip", type=float, default=AdaptConfig.grad_clip)
@@ -319,6 +324,7 @@ def config_from_args(args: argparse.Namespace) -> Config:
             lora_rank=args.lora_rank,
             lora_alpha=args.lora_alpha,
             lora_targets=tuple(args.lora_targets),
+            lora_last_k=args.lora_last_k,
             last_k_layers=args.last_k_layers,
             batch_size=args.batch_size,
             grad_clip=args.grad_clip,

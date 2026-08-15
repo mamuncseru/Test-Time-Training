@@ -29,7 +29,16 @@ for the design, the phase plan, and the stability failures being tracked.
 
 ## Status
 
-Phase 1 complete — config layer, environment checks, and the data layer.
+Phase 2 complete — config, data layer, model layer, and the revert guarantee.
+
+**Reverting is exact, and tested.** A fresh LoRA adapter has `B = 0`, so step 0
+is bit-identical to the frozen model; adaptation only ever writes to modules
+that did not exist a moment earlier; and removing them is the whole of the
+undo. `tests/test_adapt_scope.py` asserts a full adapt→train→answer→revert cycle
+leaves a byte-identical SHA-256 of every parameter and buffer — including after
+ten consecutive cycles, and including when the instance raises mid-adaptation.
+On `Qwen2.5-0.5B-Instruct` the default adapter is 96 sites and 1.08M trainable
+parameters, 0.22% of the model.
 
 **Tasks available** (14, all cached to `data/` by `materialise()`):
 

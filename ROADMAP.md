@@ -106,7 +106,7 @@ download.
       shift transforms (`none`/`symbol`/`permute`/`format`), synthetic tasks for
       offline tests, real loaders for the ICL suite and the BBH subset,
       deterministic per-instance demo sampling.
-- [ ] **Phase 2 — model layer and exact revert.** Model/tokenizer building,
+- [x] **Phase 2 — model layer and exact revert.** Model/tokenizer building,
       minimal in-repo LoRA (inject, train, remove), snapshot/restore for the
       full-finetune scope, and the state-hash test that proves a full cycle is a
       no-op on the base weights.
