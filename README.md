@@ -29,7 +29,15 @@ for the design, the phase plan, and the stability failures being tracked.
 
 ## Status
 
-Phase 0 complete — scaffold, config layer, environment smoke tests.
+Phase 1 complete — config layer, environment checks, and the data layer.
+
+**Tasks available** (14, all cached to `data/` by `materialise()`):
+
+| Suite | Tasks | Shift |
+| --- | --- | --- |
+| ICL classification | `sst2`, `agnews`, `trec`, `rte` | controlled: `none` / `symbol` / `permute` / `format` |
+| BIG-Bench Hard | 10 configs, e.g. `bbh_navigate`, `bbh_snarks`, `bbh_logical_deduction_five_objects` | natural — use `none` |
+| Synthetic | `synth2`, `synth3`, `synth4` | any; needs no network |
 
 ## Setup
 

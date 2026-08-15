@@ -102,7 +102,7 @@ download.
 - [x] **Phase 0 — scaffold.** Package layout, config dataclasses + CLI parsing,
       `.gitignore`, pytest config, environment smoke tests (torch imports, CUDA
       presence reported not required, HF cache reachable).
-- [ ] **Phase 1 — data layer.** `Instance`/`Demo` schema, prompt rendering,
+- [x] **Phase 1 — data layer.** `Instance`/`Demo` schema, prompt rendering,
       shift transforms (`none`/`symbol`/`permute`/`format`), synthetic tasks for
       offline tests, real loaders for the ICL suite and the BBH subset,
       deterministic per-instance demo sampling.

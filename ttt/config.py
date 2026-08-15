@@ -52,6 +52,10 @@ class DataConfig:
     # disjoint pool of this size so a demo is never also a query.
     demo_pool: int = 512
     split: str = "validation"
+    # Draw demos round-robin over the label set. Label balance is one of the
+    # largest sources of ICL variance, and an unbalanced draw would show up as
+    # adaptation noise rather than as what it is.
+    balanced_demos: bool = True
 
 
 @dataclass(frozen=True)
@@ -235,6 +239,13 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
     g.add_argument("--seed", type=int, default=DataConfig.seed)
     g.add_argument("--demo-pool", type=int, default=DataConfig.demo_pool)
     g.add_argument("--split", default=DataConfig.split)
+    g.add_argument(
+        "--unbalanced-demos",
+        dest="balanced_demos",
+        action="store_false",
+        default=DataConfig.balanced_demos,
+        help="sample demos i.i.d. instead of round-robin over the label set",
+    )
 
     g = p.add_argument_group("model")
     g.add_argument("--base-model", default=ModelConfig.base_model)
@@ -292,6 +303,7 @@ def config_from_args(args: argparse.Namespace) -> Config:
             seed=args.seed,
             demo_pool=args.demo_pool,
             split=args.split,
+            balanced_demos=args.balanced_demos,
         ),
         model=ModelConfig(
             base_model=args.base_model,
