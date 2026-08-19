@@ -49,6 +49,9 @@ class NullAdapter:
     def delta_norm(self) -> float:
         return 0.0
 
+    def base_norm(self) -> float:
+        return 0.0
+
     @property
     def is_identity(self) -> bool:
         return True
@@ -98,6 +101,14 @@ class SnapshotAdapter:
             total = sum(
                 float(torch.linalg.vector_norm((table[n].detach() - saved).float()) ** 2)
                 for n, saved in self.snapshot.saved.items()
+            )
+        return float(total**0.5)
+
+    def base_norm(self) -> float:
+        with torch.no_grad():
+            total = sum(
+                float(torch.linalg.vector_norm(t.float()) ** 2)
+                for t in self.snapshot.saved.values()
             )
         return float(total**0.5)
 

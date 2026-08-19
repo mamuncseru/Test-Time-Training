@@ -93,6 +93,11 @@ class AdaptConfig:
 
     batch_size: int = 4
     grad_clip: float = 1.0
+    # Divergence guard. A blown-up adapter does *not* reliably produce a NaN:
+    # cross-entropy saturates, so the loss can stay finite while the effective
+    # weight update grows without bound. Adaptation is abandoned once the update
+    # exceeds this multiple of the norm of the weights it is added to.
+    max_delta_ratio: float = 1.0
     weight_decay: float = 0.0
     lr_schedule: str = "constant"
     warmup_steps: int = 0
@@ -268,6 +273,7 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
     g.add_argument("--last-k-layers", type=int, default=AdaptConfig.last_k_layers)
     g.add_argument("--batch-size", type=int, default=AdaptConfig.batch_size)
     g.add_argument("--grad-clip", type=float, default=AdaptConfig.grad_clip)
+    g.add_argument("--max-delta-ratio", type=float, default=AdaptConfig.max_delta_ratio)
     g.add_argument("--weight-decay", type=float, default=AdaptConfig.weight_decay)
     g.add_argument("--lr-schedule", default=AdaptConfig.lr_schedule, choices=SCHEDULES)
     g.add_argument("--warmup-steps", type=int, default=AdaptConfig.warmup_steps)
@@ -326,6 +332,7 @@ def config_from_args(args: argparse.Namespace) -> Config:
             last_k_layers=args.last_k_layers,
             batch_size=args.batch_size,
             grad_clip=args.grad_clip,
+            max_delta_ratio=args.max_delta_ratio,
             weight_decay=args.weight_decay,
             lr_schedule=args.lr_schedule,
             warmup_steps=args.warmup_steps,

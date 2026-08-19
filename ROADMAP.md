@@ -114,7 +114,7 @@ download.
       and the weighted sum, each turning an `Instance` into a batch of
       `(input_ids, labels)` with correct loss masking. Tests assert the gold
       label is never in any label tensor.
-- [ ] **Phase 4 — the inner loop.** Per-instance trainer: fresh optimizer, LR
+- [x] **Phase 4 — the inner loop.** Per-instance trainer: fresh optimizer, LR
       schedule, gradient clipping, anchor regularisation toward the frozen
       model, optional probe-demo early stopping, and guaranteed revert on both
       success and exception paths.
@@ -135,9 +135,35 @@ download.
       and `docs/stability.md` — the failure modes, what caused them, and what
       fixed them.
 
-## Stability issues we expect to hit (Phase 9 documents what actually happened)
+## Stability issues
 
-Listed up front so the instrumentation exists before the failures do:
+Listed up front so the instrumentation exists before the failures do. Items
+marked **confirmed** were hit during development and are already handled;
+Phase 9 writes them up properly with the numbers from the real runs.
+
+> **Confirmed (Phase 4) — a destroyed adapter does not produce a NaN.**
+> At `lr=1e9` the effective weight update grew to ~1e11 while *every loss the
+> loop printed stayed finite*: cross-entropy saturates once the logits are
+> large, so it plateaus rather than overflowing. An `isfinite()` check alone
+> reports this run as healthy. The fix is `max_delta_ratio`, which measures the
+> update against the Frobenius norm of the weights it is added to — scale-free,
+> so one threshold covers every model size and LoRA rank. On divergence the
+> adapter is reset to the identity and the instance is answered by the frozen
+> model, flagged rather than silently dropped.
+
+> **Confirmed (Phase 4) — gradient clipping does not bound an Adam update.**
+> Clipping the gradient norm from unbounded to `1e-6`, five orders of
+> magnitude, shrank the resulting weight update by roughly 2×. Adam normalises
+> by the gradient's own running magnitude, so its step is about `lr` per
+> parameter almost regardless of clipping. Clipping controls gradient *spikes*;
+> it is not a defence against a learning rate that is too large, which is
+> precisely why the divergence guard watches the update instead.
+
+> **Confirmed (Phase 4) — the anchor term has an ordering constraint.**
+> Computing the frozen-model logits works by zeroing the adapter in place. Done
+> *after* the adapted forward pass, that mutates a tensor autograd still needs
+> and torch raises a version-counter error. The frozen forward has to come
+> first.
 
 1. **Collapse past a LR/step threshold** — accuracy falls *below* frozen. The
    LR × steps heatmap is the deliverable.

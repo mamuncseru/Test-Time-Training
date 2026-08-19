@@ -137,6 +137,16 @@ class LoRAHandle:
         """Total size of the update, summed in quadrature across sites."""
         return float(math.sqrt(sum(w.delta_norm() ** 2 for w in self.wrappers)))
 
+    def base_norm(self) -> float:
+        """Norm of the weights the update is added to — the scale to judge it against."""
+        with torch.no_grad():
+            total = sum(
+                float(torch.linalg.matrix_norm(w.base.weight.detach().float()) ** 2)
+                for w in self.wrappers
+                if hasattr(w.base, "weight")
+            )
+        return float(math.sqrt(total))
+
     def remove(self) -> None:
         """Put the original modules back. Idempotent, so `finally:` is safe."""
         if self._removed:
