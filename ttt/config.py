@@ -26,7 +26,7 @@ from typing import Any
 # on the legal values instead of each hard-coding its own list.
 
 SHIFTS = ("none", "symbol", "permute", "format")
-OBJECTIVES = ("ctx-lm", "loo", "loo-aug", "infill", "ctx-lm+loo")
+OBJECTIVES = ("ctx-lm", "loo", "loo-aug", "input-lm", "ctx-lm+loo")
 SCOPES = ("lora", "last-k", "full", "none")
 ARMS = ("frozen", "ttt", "frozen-more-demos", "frozen-sc")
 SCORING = ("mean", "sum")
@@ -115,7 +115,6 @@ class AdaptConfig:
     loo_weight: float = 1.0
     # `loo-aug`: how many demo orderings each LOO sequence is rendered under.
     aug_orders: int = 4
-    infill_mask_ratio: float = 0.15
     seed: int = 0
 
 
@@ -278,7 +277,6 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
     g.add_argument("--ctx-lm-weight", type=float, default=AdaptConfig.ctx_lm_weight)
     g.add_argument("--loo-weight", type=float, default=AdaptConfig.loo_weight)
     g.add_argument("--aug-orders", type=int, default=AdaptConfig.aug_orders)
-    g.add_argument("--infill-mask-ratio", type=float, default=AdaptConfig.infill_mask_ratio)
     g.add_argument("--adapt-seed", type=int, default=AdaptConfig.seed)
 
     g = p.add_argument_group("eval")
@@ -337,7 +335,6 @@ def config_from_args(args: argparse.Namespace) -> Config:
             ctx_lm_weight=args.ctx_lm_weight,
             loo_weight=args.loo_weight,
             aug_orders=args.aug_orders,
-            infill_mask_ratio=args.infill_mask_ratio,
             seed=args.adapt_seed,
         ),
         eval=EvalConfig(

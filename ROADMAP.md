@@ -55,10 +55,10 @@ All are computed from the demos and the query *input*; none sees the gold label.
 | `ctx-lm` | causal-LM loss over the whole rendered prompt | pure dynamic evaluation — domain adaptation only |
 | `loo` | leave-one-out: demo `i` is the target, the other `k-1` are its context, loss on demo `i`'s answer tokens only | task/format adaptation; matches the eval objective exactly |
 | `loo-aug` | `loo` under several demo orderings / subsamples | order sensitivity, larger effective batch |
-| `infill` | random spans of demo *inputs* masked and reconstructed | label-free control: is the gain domain or task? |
+| `input-lm` | LM loss restricted to demo *inputs*; label words masked out | label-free control: is the gain domain or task? |
 | `ctx-lm+loo` | weighted sum | interaction |
 
-`ctx-lm`/`infill` versus `loo` is the experiment that says whether TTT is
+`ctx-lm`/`input-lm` versus `loo` is the experiment that says whether TTT is
 learning *the domain* or *the task format*. That distinction is the point of the
 objective write-up in Phase 9.
 
@@ -110,7 +110,7 @@ download.
       minimal in-repo LoRA (inject, train, remove), snapshot/restore for the
       full-finetune scope, and the state-hash test that proves a full cycle is a
       no-op on the base weights.
-- [ ] **Phase 3 — adaptation objectives.** `ctx-lm`, `loo`, `loo-aug`, `infill`
+- [x] **Phase 3 — adaptation objectives.** `ctx-lm`, `loo`, `loo-aug`, `input-lm`
       and the weighted sum, each turning an `Instance` into a batch of
       `(input_ids, labels)` with correct loss masking. Tests assert the gold
       label is never in any label tensor.
