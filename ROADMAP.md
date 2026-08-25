@@ -118,7 +118,7 @@ download.
       schedule, gradient clipping, anchor regularisation toward the frozen
       model, optional probe-demo early stopping, and guaranteed revert on both
       success and exception paths.
-- [ ] **Phase 5 — evaluation.** Constrained label scoring (sum / length-mean),
+- [x] **Phase 5 — evaluation.** Constrained label scoring (sum / length-mean),
       free-form generation scoring for BBH, and the frozen-vs-adapted comparison
       on a single instance.
 - [ ] **Phase 6 — compute accounting.** Wall-clock, peak memory, token counts,
