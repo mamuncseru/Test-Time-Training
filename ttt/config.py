@@ -66,6 +66,10 @@ class ModelConfig:
     dtype: str = "auto"
     device: str = "auto"
     attn_implementation: str = "eager"
+    # Left-truncate adaptation sequences to this many tokens (0 = no limit).
+    # A 32-demo AG News prompt runs past 1900 tokens, and every one of them goes
+    # through a backward pass on every step.
+    max_length: int = 0
 
 
 @dataclass(frozen=True)
@@ -260,6 +264,7 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
     g.add_argument("--dtype", default=ModelConfig.dtype)
     g.add_argument("--device", default=ModelConfig.device)
     g.add_argument("--attn-implementation", default=ModelConfig.attn_implementation)
+    g.add_argument("--max-length", type=int, default=ModelConfig.max_length)
 
     g = p.add_argument_group("adapt")
     g.add_argument("--objective", default=AdaptConfig.objective, choices=OBJECTIVES)
@@ -319,6 +324,7 @@ def config_from_args(args: argparse.Namespace) -> Config:
             dtype=args.dtype,
             device=args.device,
             attn_implementation=args.attn_implementation,
+            max_length=args.max_length,
         ),
         adapt=AdaptConfig(
             objective=args.objective,

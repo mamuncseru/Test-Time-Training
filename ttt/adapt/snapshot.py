@@ -44,20 +44,24 @@ def fingerprint(model: nn.Module) -> str:
 
 
 def fast_fingerprint(model: nn.Module) -> str:
-    """Cheap per-tensor statistics hash, safe to call every instance."""
+    """Cheap per-tensor statistics hash, safe to call after every instance.
+
+    Every reduction accumulates directly in float64 rather than casting the
+    tensor first. A 151k x 896 embedding table would otherwise materialise a
+    1 GB temporary on each of the ~300 tensors, several hundred times per run.
+    """
     digest = hashlib.sha256()
     with torch.no_grad():
         for name, tensor in _iter_state(model):
             t = tensor.detach()
-            if not t.is_floating_point():
-                t = t.to(torch.float64)
+            if t.numel() == 0:
+                stats = (0.0, 0.0, 0.0)
             else:
-                t = t.to(torch.float64)
-            stats = (
-                float(t.sum()),
-                float((t * t).sum()),
-                float(t.abs().max()) if t.numel() else 0.0,
-            )
+                total = float(t.sum(dtype=torch.float64))
+                energy = float(torch.linalg.vector_norm(t, dtype=torch.float64) ** 2)
+                # abs().max() would copy the tensor; the extremes suffice.
+                extreme = max(abs(float(t.max())), abs(float(t.min())))
+                stats = (total, energy, extreme)
             digest.update(name.encode())
             digest.update(repr(stats).encode())
     return digest.hexdigest()

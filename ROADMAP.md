@@ -124,7 +124,7 @@ download.
 - [x] **Phase 6 — compute accounting.** Wall-clock, peak memory, token counts,
       analytic FLOPs per phase, and the compute-matched frozen baselines
       (`frozen-more-demos`, `frozen-sc`).
-- [ ] **Phase 7 — experiment harness.** Arm × task × shift sweep, per-instance
+- [x] **Phase 7 — experiment harness.** Arm × task × shift sweep, per-instance
       JSONL records, resumable runs, CLI (`python -m ttt.run`), SLURM submission
       scripts, prefetch script for the login node.
 - [ ] **Phase 8 — real runs.** Prefetch, then the A40 sweep: objectives ×

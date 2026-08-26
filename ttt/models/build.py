@@ -37,12 +37,28 @@ def build_tokenizer(name: str):
     return tok
 
 
+# A random-init stand-in, so `--base-model tiny` exercises the entire pipeline
+# -- CLI, harness, adaptation, scoring, accounting -- with no download and no
+# GPU. Its answers are meaningless; its plumbing is the real thing.
+TINY_MODEL = "tiny"
+
+
 def build_model(cfg: ModelConfig, device: torch.device | None = None):
     """`(model, tokenizer)`, frozen, in eval mode, on the resolved device."""
     from transformers import AutoModelForCausalLM
 
     device = device or resolve_device(cfg.device)
     dtype = resolve_dtype(cfg.dtype, device)
+
+    if cfg.base_model == TINY_MODEL:
+        from ttt.models.tiny import tiny_setup
+
+        model, tok = tiny_setup()
+        model.to(device=device, dtype=dtype)
+        model.eval()
+        freeze(model)
+        return model, tok
+
     try:
         tok = build_tokenizer(cfg.base_model)
         model = AutoModelForCausalLM.from_pretrained(
