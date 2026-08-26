@@ -121,7 +121,7 @@ download.
 - [x] **Phase 5 — evaluation.** Constrained label scoring (sum / length-mean),
       free-form generation scoring for BBH, and the frozen-vs-adapted comparison
       on a single instance.
-- [ ] **Phase 6 — compute accounting.** Wall-clock, peak memory, token counts,
+- [x] **Phase 6 — compute accounting.** Wall-clock, peak memory, token counts,
       analytic FLOPs per phase, and the compute-matched frozen baselines
       (`frozen-more-demos`, `frozen-sc`).
 - [ ] **Phase 7 — experiment harness.** Arm × task × shift sweep, per-instance
