@@ -22,20 +22,26 @@ def resolve_device(requested: str = "auto") -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+# bfloat16 is a hardware feature of Ampere (sm_80) and later. Everything below
+# that can only emulate it.
+AMPERE = 8
+
+
 def supports_bfloat16(device: torch.device) -> bool:
     """True only where bf16 is *native*, not merely emulated.
 
-    Of this cluster's GPU nodes only the A40 (`nedc_012`) is Ampere-or-newer, so
-    on any other node the honest answer is no and the run should fall back to
-    float32 rather than crawl through emulation.
+    Compute capability is the authority here, **not**
+    `torch.cuda.is_bf16_supported()`, which returns True on this cluster's
+    GTX 980 Ti (sm_52) and Tesla P40 (sm_61) because it counts emulation as
+    support. Trusting it would let `--dtype auto` pick bf16 on a Maxwell card
+    and crawl, while reporting a healthy configuration.
+
+    Of the GPU nodes here only the A40 (`nedc_012`, sm_86) qualifies.
     """
     if device.type != "cuda":
         return False
-    try:
-        return torch.cuda.is_bf16_supported()
-    except Exception:  # pragma: no cover - old torch builds lack the helper
-        major, _ = torch.cuda.get_device_capability(device)
-        return major >= 8
+    major, _ = torch.cuda.get_device_capability(device)
+    return major >= AMPERE
 
 
 _NAMED_DTYPES = {

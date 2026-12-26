@@ -12,11 +12,17 @@
 #   * sbatch copies this script to a spool directory, so BASH_SOURCE points at
 #     the copy -- SLURM_SUBMIT_DIR is the only reliable way back to the repo.
 #
+# Node selection is NOT baked in. The A40 is the only card here with native
+# bfloat16, but it is also the one most often busy; the other four nodes have
+# twelve idle GPUs between them and run this model perfectly well in float32.
+# Override at submit time:
+#
+#   sbatch --nodelist=nedc_008 --gres=gpu:tesla:1 scripts/slurm_run.sh ... --dtype float32
+#
 #SBATCH --job-name=ttt
 #SBATCH --partition=gpu
-#SBATCH --gres=gpu:a40:1
-#SBATCH --nodelist=nedc_012
-#SBATCH --cpus-per-task=8
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
 #SBATCH --time=24:00:00
 #SBATCH --output=slurm_logs/%x-%j.out
 #SBATCH --error=slurm_logs/%x-%j.out
@@ -38,6 +44,6 @@ export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
 
 echo "host=$(hostname) job=${SLURM_JOB_ID:-none}"
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
+nvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader || true
 
 exec .venv/bin/python -m ttt.run "$@"

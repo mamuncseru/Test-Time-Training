@@ -19,10 +19,18 @@ N=${N_INSTANCES:-200}
 MODEL=${BASE_MODEL:-Qwen/Qwen2.5-0.5B-Instruct}
 COMMON="--n-instances $N --n-demos 16 --base-model $MODEL --max-length 2048"
 
+# Where to run. Defaults to the four idle Tesla P40s (22 GB each, sm_61); the
+# A40 is usually busy with other work and is the only node whose bfloat16 is
+# real, so anything not on it must run float32.
+NODELIST=${NODELIST:-nedc_008}
+GRES=${GRES:-gpu:tesla:1}
+DTYPE=${DTYPE:-float32}
+COMMON="$COMMON --dtype $DTYPE"
+
 submit () {
   local name="$1"; shift
-  echo "sbatch --job-name=ttt-$name -- $*"
-  sbatch --job-name="ttt-$name" scripts/slurm_run.sh "$@"
+  sbatch --job-name="ttt-$name" --nodelist="$NODELIST" --gres="$GRES" \
+         scripts/slurm_run.sh "$@" | sed "s/^/[$name] /"
 }
 
 case "$SUITE" in

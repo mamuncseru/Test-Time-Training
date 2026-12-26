@@ -1,12 +1,24 @@
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 *.egg-info/
 .ipynb_checkpoints/
+.env
+*.pt
+*.ckpt
+*.bin
+*.safetensors
+*.gguf
+*.onnx
 # Root-anchored: these are run artefacts and the dataset cache. Without the
 # leading slash, `data/` would also swallow the `ttt/data/` package.
 /results/
+/results*/
 /checkpoints/
 /slurm_logs/
 /data/
+
+# MkDocs output
+site/

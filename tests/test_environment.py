@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import torch
 
 from ttt.env import (
@@ -67,3 +68,30 @@ def test_describe_environment_records_the_essentials():
     for key in ("host", "torch", "device", "cuda_available", "bf16", "hf_cache", "hf_offline"):
         assert key in info
     assert info["device"] == "cpu"
+
+
+def test_bfloat16_support_is_decided_by_compute_capability(monkeypatch):
+    """Regression: `torch.cuda.is_bf16_supported()` counts *emulation* as support.
+
+    On this cluster it returns True for a GTX 980 Ti (sm_52) and a Tesla P40
+    (sm_61), where bf16 runs in software. Deferring to it would let `--dtype
+    auto` select bf16 on a Maxwell card and then crawl, while every log line
+    reported a healthy configuration.
+    """
+    from ttt import env
+
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda *a, **k: True)
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda *a, **k: (6, 1))
+    assert env.supports_bfloat16(torch.device("cuda")) is False
+
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda *a, **k: (8, 6))
+    assert env.supports_bfloat16(torch.device("cuda")) is True
+
+
+def test_auto_dtype_refuses_bfloat16_on_pre_ampere(monkeypatch):
+    from ttt import env
+
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda *a, **k: (7, 5))
+    assert env.resolve_dtype("auto", torch.device("cuda")) is torch.float32
+    with pytest.raises(ValueError, match="nedc_012"):
+        env.resolve_dtype("bfloat16", torch.device("cuda"))
