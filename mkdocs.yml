@@ -1,0 +1,97 @@
+site_name: Test-Time Training
+site_description: >-
+  Per-instance self-supervised test-time training with an exact revert
+  guarantee, benchmarked against frozen and compute-matched baselines across
+  controlled and natural distribution shifts.
+site_url: https://mamuncseru.github.io/Test-Time-Training/
+repo_url: https://github.com/mamuncseru/Test-Time-Training
+repo_name: mamuncseru/Test-Time-Training
+edit_uri: ""
+copyright: Research project · work in progress
+
+theme:
+  name: material
+  custom_dir: overrides
+  palette:
+    - scheme: default
+      primary: red
+      accent: deep orange
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: red
+      accent: deep orange
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/mamuncseru/Test-Time-Training
+  generator: false
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - End-to-End Guide: end-to-end.md
+  - Tutorials:
+      - Overview: tutorials/index.md
+      - "01 · Distribution shifts and prompts": tutorials/shifts-and-prompts.md
+      - "02 · Adaptation objectives and loss masking": tutorials/objectives-and-masking.md
+      - "03 · LoRA scope and the exact-revert guarantee": tutorials/revert-guarantee.md
+      - "04 · Running all four compute-matched arms": tutorials/compute-matched-arms.md
+  - Concepts: concepts.md
+  - Guides:
+      - Stability and divergence guards: guides/stability.md
+      - Adding a task or objective: guides/extending.md
+      - Running on a SLURM cluster: guides/cluster.md
+  - Results: results.md
+  - Roadmap: roadmap.md
+  - Source ↗: https://github.com/mamuncseru/Test-Time-Training

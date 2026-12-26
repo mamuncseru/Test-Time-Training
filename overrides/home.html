@@ -1,0 +1,244 @@
+{% extends "main.html" %}
+
+{% block content %}
+<style>
+  /* Landing page only: let the sections run edge to edge. */
+  .md-content__inner { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  .md-content__inner::before { display: none; }
+  .md-main__inner.md-grid { margin-top: 0 !important; max-width: 100% !important; }
+  .md-content { max-width: 100% !important; }
+</style>
+
+{# ══════════════════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-hero">
+  <div class="ag-hero__inner">
+    <div>
+      <span class="ag-badge">Research benchmark</span>
+      <span class="ag-badge ag-badge--wip">Work in progress</span>
+      <h1>Adapt to the instance,<br><em>answer, and revert.</em></h1>
+      <p class="ag-hero__sub">
+        For every test instance, build a self-supervised objective out of the
+        context the model was already given, take a few gradient steps on a
+        fresh LoRA adapter, produce an answer, and restore the frozen weights
+        byte-for-byte — benchmarked against compute-matched frozen baselines
+        under distribution shift.
+      </p>
+      <div class="ag-hero__actions">
+        <a href="getting-started/" class="ag-btn ag-btn--primary">Get started →</a>
+        <a href="results/" class="ag-btn ag-btn--outline">What will be measured</a>
+      </div>
+    </div>
+    <div class="ag-hero__code">
+      <div class="ag-window">
+        <div class="ag-window__bar">
+          <span class="ag-window__dot"></span><span class="ag-window__dot"></span><span class="ag-window__dot"></span>
+          <span class="ag-window__title">python examples/offline_demo.py · tiny Qwen2, CPU</span>
+        </div>
+<pre><span class="cm"># synth3, symbol shift (c0->foo, c1->bar, c2->baz), 12 instances</span>
+<span class="kw">arm                  acc   TFLOP/inst  overhead   s/inst</span>
+frozen              <span class="num">0.417</span>    0.000041     1.00x    0.054
+<span class="hl">ttt                 <span class="num">0.250</span>    0.000381     9.30x    0.845</span>frozen-more-demos   <span class="num">0.417</span>    0.000109     1.00x    0.017
+frozen-sc           <span class="num">0.417</span>    0.000088     1.00x    0.418
+
+<span class="cm"># SHA-256 of every base parameter and buffer:</span>
+<span class="ok">frozen weights byte-identical after 4 arms x 12 instances: True</span>
+<span class="cm"># (accuracies are noise -- tiny model is randomly initialised)</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   THE QUESTION
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">The question</div>
+    <h2>Does test-time training pay for its FLOPs?</h2>
+    <div class="ag-question">
+      When the information needed to handle a distribution shift is already in
+      the test-time context, does taking a few gradient steps on that context
+      beat the frozen model — and does it beat spending the same extra compute
+      on a longer prompt or self-consistency?
+    </div>
+    <p class="ag-section__desc">
+      Each instance is <em>k</em> demonstrations plus a query drawn from a
+      shifted distribution. Four controlled shifts (<code>none</code>,
+      <code>symbol</code>, <code>permute</code>, <code>format</code>) dial the
+      frozen model's failure up and down, and ten BIG-Bench Hard tasks add a
+      natural shift with no synthetic transform. Five self-supervised objectives
+      decompose whether any gain comes from adapting to the domain text or to
+      the task format.
+    </p>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   DESIGN PRINCIPLES
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Design principles</div>
+    <h2>Four contracts, enforced in code</h2>
+    <p class="ag-section__desc">
+      Per-instance adaptation fails quietly: leaked weights, inflated baselines,
+      or saturated cross-entropy that hides divergence. These invariants are
+      checked by the 237-test suite on every run.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-card__icon">🔒</div>
+        <h3>Exact revert</h3>
+        <p>Fresh LoRA adapters start at <code>B = 0</code> (bit-identical to
+          frozen) and are removed in a <code>finally:</code> block. Every run
+          fingerprints base weights via <code>RevertGuard</code> after each
+          instance.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🧪</div>
+        <h3>Zero label leakage</h3>
+        <p>The query's gold label never appears in any adaptation sequence or
+          loss tensor. <code>tests/test_objectives.py</code> verifies exact
+          token-level loss masking across all five objectives.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">⚖️</div>
+        <h3>Honest compute</h3>
+        <p>KV-cached scoring encodes the prompt once so the frozen denominator
+          is not inflated. LoRA backward is billed at ~2× forward (input
+          gradients through frozen layers), not 1×.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🛡️</div>
+        <h3>Scale-free divergence guard</h3>
+        <p>Cross-entropy saturates instead of producing NaNs. The inner loop
+          monitors <code>delta_norm / base_norm</code> and falls back to the
+          frozen model loudly if an adapter blows up.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   WHAT WILL BE MEASURED
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Current state · Phases 0–7 complete</div>
+    <h2>Built, verified offline, ready for the Phase 8 GPU sweep</h2>
+    <p class="ag-section__desc">
+      No real <code>Qwen2.5-0.5B-Instruct</code> sweep numbers are committed yet.
+      Everything below is verified on CPU today; see the
+      <a href="results/">results page</a> for the planned sweep matrix and the
+      three stability findings already confirmed in Phase 4.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-stat">237 passed</div>
+        <h3>CPU-only test suite</h3>
+        <p>Runs against a genuine tiny random-init Qwen2 and synthetic tasks
+          with no network, covering revert hashes, masking, FLOPs, and resumable
+          JSONL logging.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">4 × 4 <small>arms × shifts</small></div>
+        <h3>Paired comparison</h3>
+        <p><code>frozen</code>, <code>ttt</code>, <code>frozen-more-demos</code>,
+          and <code>frozen-sc</code> read byte-identical prompts across
+          <code>none</code>, <code>symbol</code>, <code>permute</code>, and
+          <code>format</code> shifts.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">5 objectives</div>
+        <h3>Domain vs. task</h3>
+        <p><code>ctx-lm</code>, <code>input-lm</code> (label-free control),
+          <code>loo</code>, <code>loo-aug</code>, and <code>ctx-lm+loo</code>
+          isolate whether adaptation learns the text or the label mapping.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">0.22% <small>trainable</small></div>
+        <h3>Default LoRA scope</h3>
+        <p>On <code>Qwen2.5-0.5B-Instruct</code>, rank-8 LoRA on
+          <code>q/k/v/o_proj</code> adds 96 sites and 1.08M fp32 parameters over
+          a frozen base, compared against <code>last-k</code> and <code>full</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   TUTORIALS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Learn by doing</div>
+    <h2>Tutorials</h2>
+    <p class="ag-section__desc">Every tutorial runs offline on a laptop CPU using the tiny Qwen2 and synthetic tasks.</p>
+    <div class="ag-grid">
+      <a href="tutorials/shifts-and-prompts/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 01</div><h3>Distribution shifts and prompts</h3></div>
+        <div class="ag-tut__body">
+          <p>Inspect how <code>none</code>, <code>symbol</code>,
+            <code>permute</code>, and <code>format</code> rewrite label words
+            and scaffolding while keeping canonical labels intact.</p>
+          <div class="ag-tags"><span class="ag-tag">Data</span><span class="ag-tag">CPU</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/objectives-and-masking/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 02</div><h3>Adaptation objectives and loss masking</h3></div>
+        <div class="ag-tut__body">
+          <p>Build token batches for all five self-supervised objectives and
+            verify how <code>-100</code> masks isolate domain text from label
+            tokens.</p>
+          <div class="ag-tags"><span class="ag-tag">Objectives</span><span class="ag-tag">CPU</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/revert-guarantee/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 03</div><h3>LoRA scope and the exact-revert guarantee</h3></div>
+        <div class="ag-tut__body">
+          <p>Run a real adaptation loop, verify byte-identical SHA-256 weight
+            restoration, and watch the divergence guard catch a runaway update.</p>
+          <div class="ag-tags"><span class="ag-tag">Adaptation</span><span class="ag-tag">CPU</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/compute-matched-arms/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 04</div><h3>Running all four compute-matched arms</h3></div>
+        <div class="ag-tut__body">
+          <p>Execute <code>frozen</code>, <code>ttt</code>,
+            <code>frozen-more-demos</code>, and <code>frozen-sc</code> on paired
+            instances and read their FLOP and overhead records.</p>
+          <div class="ag-tags"><span class="ag-tag">Benchmark</span><span class="ag-tag">CPU</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   QUICK START
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Quick start</div>
+    <h2>From clone to all four arms in two minutes</h2>
+    <p class="ag-section__desc">Tests, prompt inspection, and the offline four-arm demo need no GPU and no model download.</p>
+    <div class="ag-steps">
+      <div class="ag-step"><div class="ag-step__num">01</div><h4>Clone</h4>
+        <p><code>git clone https://github.com/mamuncseru/Test-Time-Training</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">02</div><h4>Install</h4>
+        <p><code>pip install -r requirements.txt</code> (install PyTorch first for CUDA)</p></div>
+      <div class="ag-step"><div class="ag-step__num">03</div><h4>Verify</h4>
+        <p><code>pytest</code> — 237 CPU tests covering revert hashes, masking, and FLOPs</p></div>
+      <div class="ag-step"><div class="ag-step__num">04</div><h4>Run offline demo</h4>
+        <p><code>python examples/offline_demo.py</code> — all 4 arms on a tiny Qwen2</p></div>
+    </div>
+    <a href="getting-started/" class="ag-btn ag-btn--primary">Read the full guide →</a>
+  </div>
+</section>
+{% endblock %}
